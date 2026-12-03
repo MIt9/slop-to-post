@@ -1,10 +1,18 @@
 import { chmodSync, writeFileSync, copyFileSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir, homedir } from "node:os";
+import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
 import { VERSION } from "../version.ts";
 
 export async function updateCommand(): Promise<void> {
   console.log(`Current version: v${VERSION}`);
+
+  // Run from source (git clone): a release download would replace the symlink with an older binary.
+  if (/^(bun|node)$/.test(basename(process.execPath))) {
+    console.log(`Running from source. Update with: git -C "${fileURLToPath(new URL("../..", import.meta.url))}" pull --ff-only`);
+    return;
+  }
+
   console.log("Checking for updates from GitHub releases (MIt9/slop-to-post)...");
 
   const url = "https://github.com/MIt9/slop-to-post/releases/latest/download/slop-to-post-macos";
@@ -25,10 +33,7 @@ export async function updateCommand(): Promise<void> {
     writeFileSync(tempPath, bytes);
     chmodSync(tempPath, 0o755);
 
-    let targetPath = process.execPath;
-    if (targetPath.endsWith("bun") || targetPath.endsWith("node")) {
-      targetPath = join(homedir(), ".local/bin", "slop-to-post");
-    }
+    const targetPath = process.execPath;
 
     try {
       unlinkSync(targetPath);

@@ -11,6 +11,11 @@ Commands:
   init                    Scaffold slop-to-post.config.json + prompts/deslop.txt
   update                  Check and download the latest release from GitHub
 
+Detect gate (file path only):
+  --gate                  Exit 1 if the file is slop (score 20 or more)
+  --max-score <n>         Exit 1 if the score is above n (implies --gate)
+                          Exit codes: 0 pass, 1 fail, 2 could not check
+
 Options:
   --max-words, -w <n>     Maximum word count limit for output clean text
   --out, -o <path>        Save output clean text or report to specified file

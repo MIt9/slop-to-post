@@ -15,7 +15,22 @@ Given a draft, post, or article (as raw text or a file path), `slop-to-post` ana
 3. **Strict Language Matching:** Automatically detects the source language (Ukrainian, English, etc.) and writes the clean post in that exact same language.
 4. **Word Count Limits (`-w <n>`):** Optional word count limit for the clean output.
 
-## Install (macOS, no Bun/git required)
+## Install from a git clone (recommended)
+
+Needs git and Node 22.18 or newer. No `npm install`, no build step; the package is not on the npm registry.
+
+```bash
+git clone https://github.com/MIt9/slop-to-post.git ~/work/slop-to-post
+mkdir -p ~/.local/bin
+ln -sf ~/work/slop-to-post/src/index.ts ~/.local/bin/slop-to-post
+slop-to-post --version   # ~/.local/bin must be on PATH
+```
+
+Update with `git -C ~/work/slop-to-post pull --ff-only`. Without Node, run `bun ~/work/slop-to-post/src/index.ts`.
+
+## Install a release binary (macOS arm64, no Node/git required)
+
+A release can lag behind `main`; check `slop-to-post --version`.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MIt9/slop-to-post/main/install.sh | sh
@@ -44,6 +59,44 @@ slop-to-post "In today's fast-paced world, it's pivotal to leverage AI."
 slop-to-post draft.txt -w 80 -o clean_post.md
 ```
 
+## Using `detect` as a gate
+
+```bash
+slop-to-post detect post.md --gate --json   # fails on score 20 or more
+slop-to-post detect post.md --max-score 0   # fails on any finding
+```
+
+| Exit code | Meaning |
+|-----------|---------|
+| 0 | Passed |
+| 1 | Failed: score above the limit |
+| 2 | Not checked: missing or empty file, more than one file, unknown option, bad `--max-score` |
+
+The gate takes one file path, never literal text. Without `--gate` / `--max-score`, `detect` exits 0 whatever the score. JSON output has `slopScore`, `isSlop`, `summary` and `matches[]` (`rule`, `match`, `line`, `severity`, `description`); gate runs add `passed` and `maxScore`.
+
+## Scoring
+
+Each rule scores once, however often it hits; the total is capped at 100 and 20 or more is slop.
+
+- Fails alone (25): staged openers, sycophancy, chatbot residue, not-X-but-Y contrasts, stock one-line closers, knowledge-limit disclaimers, three or more different AI words.
+- Needs company (5 to 15, or 20 when frequent): AI words, inflation, sales wording, unnamed authority, "No X. No Y." fragments, arguing with no one, deep-sounding sayings, -ing riders, stacked qualifiers, repeated triads and sentence openings, dashes, bold list labels, emoji decoration.
+
+Frontmatter, code blocks, inline code, URLs, HTML comments and `>` quotations are ignored. English has the widest coverage; Ukrainian covers openers, contrasts, closers, AI and hype words, with a much higher dash allowance.
+
+## What the detector does not check
+
+These need judgment, so a human or an LLM (for example the [humanizer](https://github.com/blader/humanizer) skill) has to read the text. A passing score does not mean they are absent.
+
+- Closers and fragments that are not one of the stock phrases, for example a last line that restates the paragraph.
+- Contrasts without a marker such as "not just" or "it's not X, it's Y"; "X rather than Y"; clipped tails.
+- Whether three items are really three, beyond repeated one-word triads.
+- Vague connections, passive voice, hyphenation, headings written for effect or in title case, curly quotes.
+- Rejected alternatives and objections nobody raised, beyond the stock phrases.
+- Text that describes itself, repeats its heading, or re-explains what the reader already knows.
+- Facts, invented experience, and uniform sentence rhythm.
+
+Rules and word lists are partly adapted from the humanizer skill (MIT), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## CLI Surface
 
 ```
@@ -55,7 +108,11 @@ Commands:
   detect                  Detect and score AI slop patterns in text/file without modifying
   setup                   Interactive wizard to configure AI CLI provider
   init                    Scaffold slop-to-post.config.json + prompts/deslop.txt
-  update                  Check and download the latest release from GitHub
+  update                  Update a release binary (a git clone updates with git pull)
+
+Detect gate (file path only):
+  --gate                  Exit 1 if the file is slop (score 20 or more)
+  --max-score <n>         Exit 1 if the score is above n (implies --gate)
 
 Options:
   --max-words, -w <n>     Maximum word count limit for output clean text

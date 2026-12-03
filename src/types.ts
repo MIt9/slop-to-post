@@ -20,6 +20,7 @@ export interface SlopMatch {
   match: string;
   description: string;
   severity: "low" | "medium" | "high";
+  line: number; // 1-based line in the input text
 }
 
 export interface SlopDetectionResult {
