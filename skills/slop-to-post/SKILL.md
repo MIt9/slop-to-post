@@ -14,7 +14,9 @@ Use this skill when detecting AI slop in drafts or transforming AI-generated con
    - Scans for empty sycophancy (*"Great post!"*, *"Чудовий допис!"*).
    - Scans for overused AI buzzwords (*delve*, *leverage*, *testament*, *pivotal*, *занурюватися*, *поринати*, *є свідченням*).
    - Scans for binary contrast structures (*"It's not just X, it's Y"* / *"Це не просто X, це Y"*).
-   - Returns a Slop Score (0 = Clean, 100 = Heavy Slop) and itemized findings.
+   - Returns a Slop Score (0 = Clean, 100 = Heavy Slop) and itemized findings with line numbers.
+   - Checks only deterministic patterns. A passing score still needs a read-through; see "What the detector does not check" in the README.
+   - As a gate: `slop-to-post detect post.md --gate --json` (exit 0 pass, 1 fail, 2 could not check).
 
 2. **Modify & De-Slop (`slop-to-post <file>`):**
    - Preserves source language (Ukrainian, English, German, etc.).
